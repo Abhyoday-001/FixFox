@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIXFOX — Smart Cloud Optimizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0f1e;--surface:#111827;--surface2:#1a2332;--border:rgba(255,255,255,.07);--text:#f1f5f9;--muted:#64748b;--blue:#3b82f6;--green:#10b981;--red:#ef4444;--amber:#f59e0b;--purple:#a855f7;--cyan:#06b6d4;--orange:#f97316;--fox:#ff6b2b}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ═══ LANDING PAGE ═══ */
+.landing{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 30%, rgba(255,107,43,.08), transparent 60%),var(--bg);position:relative;overflow:hidden}
+.landing::before{content:'';position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,43,.05),transparent 70%);top:-200px;left:50%;transform:translateX(-50%);animation:glow-pulse 4s ease-in-out infinite}
+@keyframes glow-pulse{0%,100%{opacity:.5;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.1)}}
+.landing-fox{font-size:5rem;margin-bottom:1rem;animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.landing h1{font-size:3rem;font-weight:800;margin-bottom:.5rem}
+.landing h1 span{color:var(--fox)}
+.landing p{color:var(--muted);font-size:1.1rem;margin-bottom:2.5rem;max-width:500px;line-height:1.6}
+.btn-launch{background:linear-gradient(135deg,var(--fox),#e55b20);color:#fff;border:none;padding:1rem 2.5rem;font-size:1.1rem;font-weight:700;border-radius:12px;cursor:pointer;transition:all .3s;box-shadow:0 4px 20px rgba(255,107,43,.3);position:relative;z-index:1}
+.btn-launch:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(255,107,43,.5)}
+.btn-launch:disabled{opacity:.7;cursor:not-allowed;transform:none}
+
+/* Loading Progress */
+.loading-section{display:none;margin-top:2rem;width:400px}
+.loading-bar-bg{background:var(--surface);border-radius:999px;height:8px;overflow:hidden;margin-bottom:.8rem}
+.loading-bar{background:linear-gradient(90deg,var(--fox),var(--amber));height:100%;width:0%;border-radius:999px;transition:width .3s ease}
+.loading-status{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--muted);min-height:1.2em}
+.loading-logs{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8rem;margin-top:1rem;font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);text-align:left;max-height:160px;overflow-y:auto}
+.loading-logs .ll{padding:.15rem 0;opacity:0;animation:fadeInLine .3s forwards}
+@keyframes fadeInLine{to{opacity:1}}
+.ll-ok{color:var(--green)}.ll-warn{color:var(--amber)}.ll-err{color:var(--red)}.ll-info{color:var(--cyan)}
+
+/* ═══ DASHBOARD (hidden initially) ═══ */
+.dashboard{display:none}
+
+/* Top Bar */
+.topbar{background:linear-gradient(90deg,#0f172a,#1e1b4b);border-bottom:1px solid var(--border);padding:.8rem 2rem;display:flex;justify-content:space-between;align-items:center}
+.logo{display:flex;align-items:center;gap:.6rem}
+.logo-icon{font-size:1.6rem}
+.logo h1{font-size:1.3rem;font-weight:800}
+.logo h1 span{color:var(--fox)}
+.logo-tag{font-size:.7rem;color:var(--muted);margin-left:.3rem;letter-spacing:1px;text-transform:uppercase}
+.topbar-right{display:flex;align-items:center;gap:1.2rem}
+.badge{background:var(--surface2);padding:.35rem .8rem;border-radius:999px;font-size:.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;display:flex;align-items:center;gap:.4rem}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot-g{background:var(--green);box-shadow:0 0 6px var(--green)}
+.dot-r{background:var(--red);box-shadow:0 0 6px var(--red);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.btn-report{background:var(--fox);color:#fff;border:none;padding:.5rem 1rem;border-radius:8px;font-weight:600;cursor:pointer;font-size:.8rem;transition:all .2s}
+.btn-report:hover{transform:translateY(-1px);box-shadow:0 3px 12px rgba(255,107,43,.4)}
+
+/* Stats Row */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;padding:1.2rem 2rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem}
+.stat-label{font-size:.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.stat-val{font-size:1.5rem;font-weight:700;font-family:'JetBrains Mono',monospace;margin-top:.2rem}
+.stat-green{color:var(--green)}.stat-red{color:var(--red)}.stat-blue{color:var(--blue)}.stat-amber{color:var(--amber)}.stat-purple{color:var(--purple)}
+
+/* Main Layout */
+.main{padding:0 2rem 2rem}
+.section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin-bottom:1.2rem}
+.section-title{font-size:.72rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:.8rem;font-weight:600}
+
+/* Services Table */
+.svc-table{width:100%;border-collapse:collapse}
+.svc-table th{text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:.5rem .6rem;border-bottom:1px solid var(--border)}
+.svc-table td{padding:.6rem;font-size:.85rem;border-bottom:1px solid rgba(255,255,255,.03);font-family:'JetBrains Mono',monospace}
+.svc-table tr:hover{background:rgba(255,255,255,.02)}
+.status-badge{font-size:.65rem;padding:.2rem .6rem;border-radius:999px;font-weight:600;text-transform:uppercase}
+.st-running{background:rgba(16,185,129,.12);color:var(--green)}
+.st-crashed{background:rgba(239,68,68,.12);color:var(--red)}
+.st-stopped{background:rgba(100,116,139,.12);color:var(--muted)}
+.st-warning{background:rgba(245,158,11,.12);color:var(--amber)}
+
+/* Controls Row */
+.controls-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2rem}
+select,input{padding:.6rem .8rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:.85rem;outline:none;width:100%}
+select:focus,input:focus{border-color:var(--blue)}
+.btn-inject{background:linear-gradient(135deg,var(--red),#dc2626);border:none;color:#fff;font-weight:600;cursor:pointer;transition:all .2s;padding:.7rem;border-radius:8px;font-size:.85rem;width:100%}
+.btn-inject:hover{box-shadow:0 3px 12px rgba(239,68,68,.4);transform:translateY(-1px)}
+.btn-inject:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-heal{background:linear-gradient(135deg,var(--green),#059669);border:none;color:#fff;font-weight:600;cursor:pointer;transition:all .2s;padding:.7rem;border-radius:8px;font-size:.85rem;width:100%}
+.btn-heal:hover{box-shadow:0 3px 12px rgba(16,185,129,.4);transform:translateY(-1px)}
+.btn-deploy{background:var(--blue);border:none;color:#fff;font-weight:600;cursor:pointer;transition:all .2s;padding:.5rem 1rem;border-radius:8px;font-size:.78rem}
+.btn-deploy:hover{box-shadow:0 3px 12px rgba(59,130,246,.4)}
+
+/* Pipeline */
+.pipeline-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:.6rem}
+.step{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:.8rem;text-align:center;transition:all .4s}
+.step.active{border-color:var(--cyan);box-shadow:0 0 12px rgba(6,182,212,.15)}
+.step.done{border-color:var(--green);background:rgba(16,185,129,.05)}
+.step-icon{font-size:1.4rem;margin-bottom:.3rem}
+.step-label{font-size:.6rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.step-val{font-size:.75rem;font-family:'JetBrains Mono',monospace;min-height:1em;margin-top:.2rem}
+
+/* Log Console */
+.log{background:var(--bg);border:1px solid var(--border);border-radius:8px;max-height:180px;overflow-y:auto;padding:.6rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted)}
+.log-line{padding:.15rem 0;border-bottom:1px solid rgba(255,255,255,.02)}
+.cl-g{color:var(--green)}.cl-r{color:var(--red)}.cl-a{color:var(--amber)}.cl-c{color:var(--cyan)}.cl-p{color:var(--purple)}
+
+/* Deploy Modal */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;width:400px}
+.modal h3{margin-bottom:1rem;font-size:1.1rem}
+.modal input{margin-bottom:.6rem}
+.modal-btns{display:flex;gap:.6rem;margin-top:1rem}
+.modal-btns button{flex:1;padding:.6rem;border-radius:8px;font-weight:600;cursor:pointer;border:none}
+.btn-cancel{background:var(--surface2);border:1px solid var(--border)!important;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- LANDING PAGE                           -->
+<!-- ═══════════════════════════════════════ -->
+<div class="landing" id="landingPage">
+    <div class="landing-fox">🦊</div>
+    <h1>FIX<span>FOX</span></h1>
+    <p>Intelligent Cloud Optimization & Self-Healing Platform.<br>Deploy your system and let FIXFOX analyze, detect, and optimize your infrastructure.</p>
+    <button class="btn-launch" id="btnLaunch" onclick="startDeploy()">🚀 Deploy Your System</button>
+
+    <div class="loading-section" id="loadingSection">
+        <div class="loading-bar-bg"><div class="loading-bar" id="loadingBar"></div></div>
+        <div class="loading-status" id="loadingStatus">Initializing deployment...</div>
+        <div class="loading-logs" id="loadingLogs"></div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- MAIN DASHBOARD                         -->
+<!-- ═══════════════════════════════════════ -->
+<div class="dashboard" id="dashboard">
+    <!-- Top Bar -->
+    <div class="topbar">
+        <div class="logo">
+            <span class="logo-icon">🦊</span>
+            <h1>FIX<span>FOX</span></h1>
+            <span class="logo-tag">Smart Cloud Optimizer</span>
+        </div>
+        <div class="topbar-right">
+            <div class="badge"><span class="dot dot-r" id="statusDot"></span><span id="clusterStatus">Cluster: Alert</span></div>
+            <button class="btn-report" onclick="downloadReport()">📄 Download Report</button>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <div class="stat-card"><div class="stat-label">Total Services</div><div class="stat-val stat-blue" id="sSvc">—</div></div>
+        <div class="stat-card"><div class="stat-label">Active Alerts</div><div class="stat-val stat-red" id="sAlert">0</div></div>
+        <div class="stat-card"><div class="stat-label">Cost / Hour</div><div class="stat-val stat-amber" id="sCost">—</div></div>
+        <div class="stat-card"><div class="stat-label">Total Savings</div><div class="stat-val stat-green" id="sSave">₹0</div></div>
+        <div class="stat-card"><div class="stat-label">AI Memory</div><div class="stat-val stat-purple" id="sMem">0</div></div>
+    </div>
+
+    <div class="main">
+        <!-- Services Table -->
+        <div class="section">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem">
+                <div class="section-title" style="margin:0">Deployed Services</div>
+                <button class="btn-deploy" onclick="showDeploy()">+ Deploy Service</button>
+            </div>
+            <table class="svc-table">
+                <thead><tr><th>ID</th><th>Service Name</th><th>Status</th><th>CPU %</th><th>Latency</th><th>Memory %</th><th>Traffic</th><th>Cost/Hr</th></tr></thead>
+                <tbody id="svcBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Controls: Chaos + Detection + Optimization -->
+        <div class="controls-row">
+            <div class="section">
+                <div class="section-title">💥 Chaos Injection</div>
+                <select id="selSvc" style="margin-bottom:.5rem"></select>
+                <select id="selChaos" style="margin-bottom:.5rem">
+                    <option value="idle">📉 Idle Resource</option>
+                    <option value="high_cpu">🔥 High CPU (>90%)</option>
+                    <option value="memory_leak">🧠 Memory Leak</option>
+                    <option value="latency_spike">⏳ Latency Spike</option>
+                    <option value="crash">💀 Service Crash</option>
+                    <option value="network_delay">🌐 Network Delay</option>
+                    <option value="traffic_surge">📈 Traffic Surge</option>
+                    <option value="disk_spike">💾 Disk Usage Spike</option>
+                    <option value="over_provisioned">📦 Over-Provisioned</option>
+                    <option value="zombie">🧟 Zombie Service</option>
+                </select>
+                <button class="btn-inject" id="btnInject" onclick="injectAndHeal()">💥 Inject Chaos → Auto-Heal</button>
+            </div>
+            <div class="section">
+                <div class="section-title">🔍 Detection Result</div>
+                <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.8rem;min-height:110px" id="detectPanel">
+                    <div style="color:var(--muted);font-size:.85rem">Waiting for chaos injection...</div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-title">💡 Optimization</div>
+                <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.8rem;min-height:110px" id="optPanel">
+                    <div style="color:var(--muted);font-size:.85rem">No recommendation yet.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pipeline + Logs -->
+        <div class="controls-row" style="grid-template-columns:2fr 1fr">
+            <div class="section">
+                <div class="section-title">⚡ Autonomous Pipeline</div>
+                <div class="pipeline-steps">
+                    <div class="step" id="s-inject"><div class="step-icon">💥</div><div class="step-label">Inject</div><div class="step-val" id="sv-inject">—</div></div>
+                    <div class="step" id="s-detect"><div class="step-icon">🔍</div><div class="step-label">Detect</div><div class="step-val" id="sv-detect">—</div></div>
+                    <div class="step" id="s-decide"><div class="step-icon">🧠</div><div class="step-label">Decide</div><div class="step-val" id="sv-decide">—</div></div>
+                    <div class="step" id="s-heal"><div class="step-icon">🔧</div><div class="step-label">Heal</div><div class="step-val" id="sv-heal">—</div></div>
+                    <div class="step" id="s-learn"><div class="step-icon">📚</div><div class="step-label">Learn</div><div class="step-val" id="sv-learn">—</div></div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-title">📋 Event Log</div>
+                <div class="log" id="logBox"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Deploy Modal -->
+<div class="modal-overlay" id="deployModal">
+    <div class="modal">
+        <h3>Deploy New Service</h3>
+        <input id="dName" placeholder="Service name (e.g. billing-api)">
+        <input id="dCpu" type="number" placeholder="CPU % (default 45)" value="45">
+        <input id="dMem" type="number" placeholder="Memory % (default 60)" value="60">
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="hideDeploy()">Cancel</button>
+            <button class="btn-deploy" onclick="deployService()">Deploy</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = '';
+let totalSav = 0;
+
+// ═══════════════════════════════════════
+// LANDING / DEPLOY ANIMATION
+// ═══════════════════════════════════════
+
+const DEPLOY_STEPS = [
+    { pct: 5,  msg: "Connecting to cloud infrastructure...", cls: "ll-info" },
+    { pct: 10, msg: "Authenticating with FIXFOX engine...", cls: "ll-info" },
+    { pct: 15, msg: "Scanning Kubernetes cluster nodes...", cls: "ll-info" },
+    { pct: 20, msg: "Provisioning compute resources...", cls: "ll-info" },
+    { pct: 25, msg: "Creating VPC and network configuration...", cls: "ll-info" },
+    { pct: 30, msg: "Setting up load balancer...", cls: "ll-info" },
+    { pct: 35, msg: "Deploying payment-service container...", cls: "ll-ok" },
+    { pct: 40, msg: "Deploying auth-service container...", cls: "ll-ok" },
+    { pct: 45, msg: "Deploying order-service container...", cls: "ll-ok" },
+    { pct: 50, msg: "Configuring Prometheus metrics collection...", cls: "ll-info" },
+    { pct: 55, msg: "Initializing ML anomaly detection model...", cls: "ll-info" },
+    { pct: 60, msg: "Loading AI decision memory bank...", cls: "ll-info" },
+    { pct: 65, msg: "Running health checks...", cls: "ll-info" },
+    { pct: 70, msg: "⚠ payment-service: STOPPED", cls: "ll-warn" },
+    { pct: 73, msg: "✗ auth-service: CRASHED", cls: "ll-err" },
+    { pct: 76, msg: "⚠ order-service: STOPPED", cls: "ll-warn" },
+    { pct: 80, msg: "Anomalies detected in 3 service(s)...", cls: "ll-err" },
+    { pct: 85, msg: "Generating infrastructure report...", cls: "ll-info" },
+    { pct: 90, msg: "Building performance baseline...", cls: "ll-info" },
+    { pct: 95, msg: "FIXFOX optimization engine ready.", cls: "ll-ok" },
+    { pct: 100, msg: "✓ Deployment complete. Launching dashboard...", cls: "ll-ok" },
+];
+
+async function startDeploy() {
+    const btn = document.getElementById('btnLaunch');
+    btn.disabled = true;
+    btn.textContent = 'Deploying...';
+    document.getElementById('loadingSection').style.display = 'block';
+
+    const bar = document.getElementById('loadingBar');
+    const status = document.getElementById('loadingStatus');
+    const logs = document.getElementById('loadingLogs');
+
+    // Actually deploy on backend
+    fetch(API + '/deploy-system', { method: 'POST' });
+
+    for (let i = 0; i < DEPLOY_STEPS.length; i++) {
+        const step = DEPLOY_STEPS[i];
+        const delay = 700 + Math.random() * 500; // 700-1200ms per step = ~15-20s total
+        await new Promise(r => setTimeout(r, delay));
+        bar.style.width = step.pct + '%';
+        status.textContent = step.msg;
+        logs.innerHTML += `<div class="ll ${step.cls}">[${new Date().toLocaleTimeString()}] ${step.msg}</div>`;
+        logs.scrollTop = logs.scrollHeight;
+    }
+
+    // Transition to dashboard
+    await new Promise(r => setTimeout(r, 800));
+    document.getElementById('landingPage').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    fetchState();
+    startPolling();
+}
+
+// ═══════════════════════════════════════
+// DASHBOARD LOGIC
+// ═══════════════════════════════════════
+
+function log(msg, cls='cl-c') {
+    const t = new Date().toLocaleTimeString();
+    document.getElementById('logBox').innerHTML = `<div class="log-line"><span style="color:var(--muted)">[${t}]</span> <span class="${cls}">${msg}</span></div>` + document.getElementById('logBox').innerHTML;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function resetPipeline() {
+    ['inject','detect','decide','heal','learn'].forEach(s => {
+        document.getElementById('s-'+s).className = 'step';
+        document.getElementById('sv-'+s).textContent = '—';
+    });
+}
+function stepActive(s, v) { document.getElementById('s-'+s).className='step active'; document.getElementById('sv-'+s).textContent=v; }
+function stepDone(s, v) { document.getElementById('s-'+s).className='step done'; document.getElementById('sv-'+s).textContent=v; }
+
+async function fetchState() {
+    try {
+        const [svcs, stats] = await Promise.all([
+            fetch(API+'/services').then(r=>r.json()),
+            fetch(API+'/stats').then(r=>r.json())
+        ]);
+
+        document.getElementById('sSvc').textContent = stats.total_services;
+        document.getElementById('sAlert').textContent = stats.alerts;
+        document.getElementById('sCost').textContent = '₹'+stats.total_cost_per_hour.toFixed(0);
+        document.getElementById('sSave').textContent = '₹'+stats.total_savings.toFixed(0);
+        document.getElementById('sMem').textContent = stats.memory_size;
+
+        const dot = document.getElementById('statusDot');
+        const stxt = document.getElementById('clusterStatus');
+        if (stats.alerts > 0) { dot.className='dot dot-r'; stxt.textContent='Cluster: Alert'; }
+        else { dot.className='dot dot-g'; stxt.textContent='Cluster: Healthy'; }
+
+        const tbody = document.getElementById('svcBody');
+        tbody.innerHTML = '';
+        const selSvc = document.getElementById('selSvc');
+        const prevSel = selSvc.value;
+        selSvc.innerHTML = '';
+
+        for (const [sid, s] of Object.entries(svcs)) {
+            let stClass = 'st-running', stLabel = 'Running';
+            if (s.status === 'crashed') { stClass='st-crashed'; stLabel='Crashed'; }
+            else if (s.status === 'stopped') { stClass='st-stopped'; stLabel='Stopped'; }
+            else if (s.chaos_applied) { stClass='st-warning'; stLabel='Degraded'; }
+
+            tbody.innerHTML += `<tr>
+                <td style="color:var(--muted)">${sid}</td>
+                <td style="font-family:Inter;font-weight:500">${s.name}</td>
+                <td><span class="status-badge ${stClass}">${stLabel}</span></td>
+                <td>${s.cpu.toFixed(1)}%</td>
+                <td>${s.latency.toFixed(0)}ms</td>
+                <td>${s.memory.toFixed(1)}%</td>
+                <td>${s.traffic}</td>
+                <td>₹${s.cost_per_hour.toFixed(0)}</td>
+            </tr>`;
+
+            selSvc.innerHTML += `<option value="${sid}">${s.name} (${sid})</option>`;
+        }
+        if (prevSel) selSvc.value = prevSel;
+    } catch(e) {}
+}
+
+// ─── INJECT + AUTO-HEAL ───
+async function injectAndHeal() {
+    const sid = document.getElementById('selSvc').value;
+    const chaos = document.getElementById('selChaos').value;
+    const chaosLabel = document.getElementById('selChaos').selectedOptions[0].text;
+    const btn = document.getElementById('btnInject');
+    btn.disabled = true; btn.textContent = '⏳ Pipeline Running...';
+    resetPipeline();
+
+    // Step 1: Inject
+    stepActive('inject', chaos);
+    log('Injecting chaos [' + chaosLabel + '] into ' + sid + '...', 'cl-r');
+    await fetch(API+'/inject-chaos', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({service_id:sid, type:chaos}) });
+    stepDone('inject', '✓ ' + chaos);
+    await fetchState();
+    await sleep(600);
+
+    // Step 2: Detect
+    stepActive('detect', 'Scanning...');
+    log('Running ML anomaly detection...', 'cl-a');
+    await sleep(500);
+    const det = await fetch(API+'/detect', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({service_id:sid}) }).then(r=>r.json());
+    stepDone('detect', det.anomaly + ' (' + (det.confidence*100).toFixed(0) + '%)');
+    log('Detected: ' + det.anomaly + ' | Severity: ' + det.severity + ' | Confidence: ' + (det.confidence*100).toFixed(0) + '%', 'cl-a');
+
+    document.getElementById('detectPanel').innerHTML = `
+        <div style="margin-bottom:.5rem"><span style="color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:1px">Anomaly</span><br><strong style="color:var(--red);font-size:1.05rem">${det.anomaly.replace(/_/g,' ')}</strong></div>
+        <div style="margin-bottom:.5rem"><span style="color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:1px">Confidence</span><br><strong>${(det.confidence*100).toFixed(1)}%</strong></div>
+        <div><span style="color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:1px">Severity</span><br><strong style="color:${det.severity==='critical'?'var(--red)':det.severity==='high'?'var(--amber)':'var(--muted)'}">${det.severity.toUpperCase()}</strong></div>
+    `;
+    await sleep(500);
+
+    // Step 3: Decide
+    stepActive('decide', 'Thinking...');
+    await sleep(400);
+    const rec = await fetch(API+'/recommend', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({anomaly:det.anomaly, confidence:det.confidence, service_id:sid, severity:det.severity}) }).then(r=>r.json());
+    stepDone('decide', rec.action.replace(/_/g,' '));
+    log('Decision: ' + rec.action + ' — Saving ₹' + rec.saving + '/hr', 'cl-c');
+
+    document.getElementById('optPanel').innerHTML = `
+        <div style="margin-bottom:.5rem"><span style="color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:1px">Action</span><br><strong style="color:var(--green);font-size:1.05rem">${rec.action.replace(/_/g,' ')}</strong></div>
+        <div style="margin-bottom:.5rem"><span style="color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:1px">Saving</span><br><strong style="color:var(--green);font-size:1.1rem">₹${rec.saving}/hr</strong></div>
+        <div><span style="color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:1px">Reason</span><br><span style="font-size:.78rem">${rec.reason}</span></div>
+    `;
+    await sleep(500);
+
+    // Step 4: Heal
+    stepActive('heal', 'Healing...');
+    log('Executing ' + rec.action + '...', 'cl-p');
+    await sleep(600);
+    const opt = await fetch(API+'/optimize', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({anomaly:det.anomaly, confidence:det.confidence, service_id:sid, severity:det.severity}) }).then(r=>r.json());
+    stepDone('heal', '₹' + (opt.saving||0).toFixed(0) + ' saved');
+    log('✓ Healed! Status: RUNNING. Saved ₹' + (opt.saving||0).toFixed(0) + '/hr', 'cl-g');
+    await fetchState();
+    await sleep(400);
+
+    // Step 5: Learn
+    stepActive('learn', 'Logging...');
+    await sleep(300);
+    stepDone('learn', '✓ Stored');
+    log('Decision logged to AI memory bank.', 'cl-p');
+
+    btn.disabled = false;
+    btn.textContent = '💥 Inject Chaos → Auto-Heal';
+}
+
+// ─── DEPLOY ───
+function showDeploy() { document.getElementById('deployModal').classList.add('show'); }
+function hideDeploy() { document.getElementById('deployModal').classList.remove('show'); }
+async function deployService() {
+    const name = document.getElementById('dName').value || 'new-service';
+    const cpu = parseFloat(document.getElementById('dCpu').value) || 45;
+    const mem = parseFloat(document.getElementById('dMem').value) || 60;
+    await fetch(API+'/deploy-service', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, cpu, memory:mem, latency:20, traffic:200}) });
+    log('Deployed new service: ' + name, 'cl-g');
+    hideDeploy();
+    fetchState();
+}
+
+function downloadReport() {
+    log('Generating PDF report...', 'cl-p');
+    window.open(API+'/generate-report', '_blank');
+}
+
+let pollInterval;
+function startPolling() { pollInterval = setInterval(fetchState, 3000); }
+
+// On page load — check if already deployed
+(async function init() {
+    try {
+        const res = await fetch(API + '/is-deployed').then(r => r.json());
+        if (res.deployed) {
+            document.getElementById('landingPage').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            fetchState();
+            startPolling();
+        }
+    } catch(e) {}
+})();
+</script>
+</body>
+</html>

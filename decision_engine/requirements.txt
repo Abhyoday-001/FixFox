@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+scikit-learn
+requests
+numpy
+pydantic
+prometheus_client
+matplotlib
+fpdf2

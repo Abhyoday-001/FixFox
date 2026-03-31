@@ -1,0 +1,26 @@
+# Environments
+venv/
+env/
+.env
+
+# Node
+node_modules/
+.next/
+out/
+build/
+.npm-cache/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.joblib
+decision_memory.json
+backend.log
+frontend.log
+
+# OS
+.DS_Store
+Thumbs.db
